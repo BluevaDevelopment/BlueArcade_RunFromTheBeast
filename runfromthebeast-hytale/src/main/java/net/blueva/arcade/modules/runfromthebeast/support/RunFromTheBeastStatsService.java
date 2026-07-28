@@ -44,14 +44,12 @@ public class RunFromTheBeastStatsService {
     public void addRunnerWin(Player runner) {
         if (statsAPI != null) {
             statsAPI.addModuleStat(runner, moduleInfo.getId(), "runner_wins", 1);
-            statsAPI.addGlobalStat(runner, "wins", 1);
         }
     }
 
     public void addBeastWin(Player beast) {
         if (statsAPI != null) {
             statsAPI.addModuleStat(beast, moduleInfo.getId(), "beast_wins", 1);
-            statsAPI.addGlobalStat(beast, "wins", 1);
         }
     }
 
