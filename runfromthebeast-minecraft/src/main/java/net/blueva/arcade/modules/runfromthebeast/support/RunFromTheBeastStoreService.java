@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -51,14 +52,20 @@ public class RunFromTheBeastStoreService {
         }
     }
 
-    public String applyBeastSelections(Player beast) {
+    public String applyBeastSelections(Player beast, RunFromTheBeastArenaState state) {
         if (beast == null || storeAPI == null) {
             return null;
         }
 
-        applySelectedZapper(beast);
-        giveSelectedKit(beast);
+        if (moduleConfig.getBooleanFrom("store.yml", "gameplay.enabled", true)) {
+            applySelectedZapper(beast, state);
+            giveSelectedKit(beast);
+        }
         return resolveSelected(beast, "beast_skins");
+    }
+
+    public boolean isZapper(ItemStack item) {
+        return hasMarker(item, "zapper");
     }
 
     public boolean isShredderPlate(ItemStack item) {
@@ -123,6 +130,9 @@ public class RunFromTheBeastStoreService {
         if (state == null) {
             return;
         }
+        state.getZapperProjectiles().values().forEach(Projectile::remove);
+        state.getZapperProjectiles().clear();
+        state.setZapperShots(0);
         for (RunFromTheBeastArenaState.ShredderTrap trap : state.getShredderTraps().values()) {
             Location location = trap.getLocation();
             if (location.getWorld() != null) {
@@ -197,7 +207,7 @@ public class RunFromTheBeastStoreService {
         }
     }
 
-    private void applySelectedZapper(Player beast) {
+    private void applySelectedZapper(Player beast, RunFromTheBeastArenaState state) {
         String selected = resolveSelected(beast, "zappers");
         if (selected == null) {
             return;
@@ -228,7 +238,22 @@ public class RunFromTheBeastStoreService {
         Items.enchant(zapper, "UNBREAKING",
                 moduleConfig.getIntFrom("store.yml", base + ".unbreaking", defaultUnbreaking));
         Items.name(zapper, getItemDisplayName("zappers", selected));
-        beast.getInventory().setItemInMainHand(zapper);
+        ItemMeta meta = zapper.getItemMeta();
+        if (meta != null) {
+            meta.setLocalizedName(ITEM_MARKER_PREFIX + "zapper");
+            meta.setUnbreakable(true);
+            zapper.setItemMeta(meta);
+        }
+        Items.lore(zapper, getItemDescription("zappers", selected));
+        if (beast.getInventory().addItem(zapper).isEmpty()) {
+            int defaultShots = switch (selected.toLowerCase(Locale.ROOT)) {
+                case "stone" -> 2;
+                case "iron" -> 3;
+                case "diamond" -> 4;
+                default -> 1;
+            };
+            state.setZapperShots(Math.max(1, moduleConfig.getIntFrom("store.yml", base + ".shots", defaultShots)));
+        }
     }
 
     private void giveSelectedKit(Player beast) {
@@ -307,9 +332,16 @@ public class RunFromTheBeastStoreService {
     }
 
     private String resolveSelected(Player player, String categoryKey) {
-        String categoryId = moduleConfig.getStringFrom(
-                "store.yml", "category_settings." + categoryKey + ".id", "rftb_" + categoryKey);
-        return storeAPI.resolveSelected(player, categoryId);
+        String base = "category_settings." + categoryKey;
+        if (!moduleConfig.getBooleanFrom("store.yml", "category_settings.root.enabled", true)
+                || !moduleConfig.getBooleanFrom("store.yml", base + ".enabled", true)
+                || !moduleConfig.getBooleanFrom("store.yml", base + ".selection_enabled", true)) {
+            return null;
+        }
+        String categoryId = moduleConfig.getStringFrom("store.yml", base + ".id", "rftb_" + categoryKey);
+        String selected = storeAPI.resolveSelected(player, categoryId);
+        return selected != null && moduleConfig.getBooleanFrom("store.yml", itemPath(categoryKey, selected) + ".enabled", true)
+                ? selected : null;
     }
 
     private Material getStoreItemMaterial(String categoryKey, String itemId, String suffix, Material fallback) {

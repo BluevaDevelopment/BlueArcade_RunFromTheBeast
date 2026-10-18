@@ -23,6 +23,8 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.entity.ProjectileHitEvent;
 
 public class RunFromTheBeastListener implements Listener {
 
@@ -95,6 +97,13 @@ public class RunFromTheBeastListener implements Listener {
         }
 
         if (!context.isPlayerPlaying(player)) {
+            return;
+        }
+
+        if (event.getHand() == EquipmentSlot.HAND
+                && (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && module.handleZapper(context, player, event.getItem())) {
+            event.setCancelled(true);
             return;
         }
 
@@ -211,6 +220,13 @@ public class RunFromTheBeastListener implements Listener {
         if (module.isBeastDisguise(event.getRightClicked())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler
+    public void onZapperHit(ProjectileHitEvent event) {
+        if (!(event.getEntity().getShooter() instanceof Player shooter)) return;
+        GameContext<Player, Location, World, Material, ItemStack, Sound, Block, Entity> context = module.getGameContext(shooter);
+        if (context != null) module.handleZapperHit(context, event.getEntity());
     }
 
     private Material getDeathBlock(GameContext<Player, Location, World, Material, ItemStack, Sound, Block, Entity> context) {

@@ -2,6 +2,7 @@ package net.blueva.arcade.modules.runfromthebeast.state;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Projectile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,29 @@ public class RunFromTheBeastArenaState {
     private final Map<String, ShredderTrap> shredderTraps = new ConcurrentHashMap<>();
     private final List<UUID> beastDisguiseViewers = new ArrayList<>();
     private UUID beastDisguiseId;
+    private boolean beastReleased;
+    private int zapperShots;
+    private final Map<UUID, Projectile> zapperProjectiles = new ConcurrentHashMap<>();
+
+    public boolean isBeastReleased() {
+        return beastReleased;
+    }
+
+    public void setBeastReleased(boolean released) {
+        beastReleased = released;
+    }
+
+    public int getZapperShots() {
+        return zapperShots;
+    }
+
+    public void setZapperShots(int shots) {
+        zapperShots = shots;
+    }
+
+    public Map<UUID, Projectile> getZapperProjectiles() {
+        return zapperProjectiles;
+    }
 
     public UUID getBeastId() {
         return beastId;

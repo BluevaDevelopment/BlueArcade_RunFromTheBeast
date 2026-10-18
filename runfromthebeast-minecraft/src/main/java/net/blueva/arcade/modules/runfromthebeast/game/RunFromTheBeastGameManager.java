@@ -362,7 +362,7 @@ public class RunFromTheBeastGameManager {
             loadoutService.applyStartingEffects(beast, "effects.beast_effects");
             beastService.applyBeastGlow(context, state, beast);
             loadoutService.applyBeastEquipment(beast);
-            String selectedSkin = storeService.applyBeastSelections(beast);
+            String selectedSkin = storeService.applyBeastSelections(beast, state);
             disguiseService.apply(context, state, beast, selectedSkin);
             messagingService.sendBeastTitle(context, beast);
             context.getMessagesAPI().sendRaw(beast, moduleConfig.getTranslation(beast, "messages.roles.beast"));
@@ -420,6 +420,7 @@ public class RunFromTheBeastGameManager {
         }
 
         cageService.clearCage(context, state);
+        state.setBeastReleased(true);
     }
 
     private void startGameTimer(GameContext<Player, Location, World, Material, ItemStack, Sound, Block, Entity> context,

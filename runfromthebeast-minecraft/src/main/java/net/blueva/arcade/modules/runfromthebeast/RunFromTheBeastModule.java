@@ -29,6 +29,7 @@ import net.blueva.arcade.modules.runfromthebeast.support.RunFromTheBeastMessagin
 import net.blueva.arcade.modules.runfromthebeast.support.RunFromTheBeastRewardService;
 import net.blueva.arcade.modules.runfromthebeast.support.RunFromTheBeastStatsService;
 import net.blueva.arcade.modules.runfromthebeast.support.RunFromTheBeastStoreService;
+import net.blueva.arcade.modules.runfromthebeast.support.RunFromTheBeastZapperService;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -36,6 +37,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
@@ -61,6 +63,7 @@ public class RunFromTheBeastModule implements GameModule<Player, Location, World
     private RunFromTheBeastMessagingService messagingService;
     private RunFromTheBeastCheckpointService checkpointService;
     private RunFromTheBeastStoreService storeService;
+    private RunFromTheBeastZapperService zapperService;
     private RunFromTheBeastDisguiseService disguiseService;
 
     @Override
@@ -81,6 +84,7 @@ public class RunFromTheBeastModule implements GameModule<Player, Location, World
         RunFromTheBeastConfigHelper configHelper = new RunFromTheBeastConfigHelper();
         RunFromTheBeastStatsService statsService = new RunFromTheBeastStatsService(statsAPI, moduleInfo);
         storeService = new RunFromTheBeastStoreService(moduleConfig, storeAPI, moduleInfo, configHelper);
+        zapperService = new RunFromTheBeastZapperService(moduleConfig, storeService);
         RunFromTheBeastCageService cageService = new RunFromTheBeastCageService(configHelper);
         RunFromTheBeastBeastService beastService = new RunFromTheBeastBeastService(moduleConfig, storeAPI);
         RunFromTheBeastLoadoutService loadoutService = new RunFromTheBeastLoadoutService(moduleConfig, configHelper);
@@ -271,6 +275,16 @@ public class RunFromTheBeastModule implements GameModule<Player, Location, World
 
     public Material getCheckpointReturnMaterial() {
         return checkpointService.getCheckpointReturnMaterial();
+    }
+
+    public boolean handleZapper(GameContext<Player, Location, World, Material, ItemStack, Sound, Block, Entity> context,
+                                Player player, ItemStack item) {
+        return zapperService.fire(context, getArenaState(context), player, item);
+    }
+
+    public void handleZapperHit(GameContext<Player, Location, World, Material, ItemStack, Sound, Block, Entity> context,
+                                Projectile projectile) {
+        zapperService.hit(context, getArenaState(context), projectile);
     }
 
     public boolean isShredderPlate(ItemStack item) {
